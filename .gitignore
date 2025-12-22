@@ -3,6 +3,7 @@
 # =========================
 .DS_Store
 Thumbs.db
+*.log
 
 # =========================
 # Python / Django
@@ -10,21 +11,20 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 *.sqlite3
-*.log
 
-# Virtual environments
+# venvs
 venv/
 .venv/
 env/
 
-# Django local files
-backend/db.sqlite3
+# Django runtime folders
 backend/staticfiles/
 backend/media/
 
-# Django secrets
+# env secrets
 .env
 .env.*
+!.env.example
 
 # =========================
 # Node / React / Vite
@@ -34,13 +34,14 @@ dist/
 build/
 .vite/
 
+# Vite env (keep example committed)
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
 # =========================
 # Editor / IDE
 # =========================
 .vscode/
 .idea/
-
-# =========================
-# OS
-# =========================
 *.swp
