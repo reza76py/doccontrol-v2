@@ -1,109 +1,190 @@
-// import { useEffect, useState } from "react";
-// import { api } from "./lib/api";
-// import type { Word } from "./types/word";
-
-// function App() {
-//   const [words, setWords] = useState<Word[]>([]);
-//   const [loading, setLoading] = useState(true);
-
-//   useEffect(() => {
-//     api
-//       .get<Word[]>("/words/")
-//       .then((res) => {
-//         setWords(res.data);
-//       })
-//       .catch((err) => {
-//         console.error("API error:", err);
-//       })
-//       .finally(() => {
-//         setLoading(false);
-//       });
-//   }, []);
-
-//   if (loading) return <p>Loading…</p>;
-
-//   return (
-//     <div className="min-h-screen bg-slate-100 text-black p-8">
-//       <h1 className="text-2xl font-bold mb-4">Words</h1>
-
-//       <ul className="space-y-2">
-//         {words.map((word) => (
-//           <li
-//             key={word.id}
-//             className="bg-slate-200 p-3 rounded"
-//           >
-//             {word.text}
-//           </li>
-//         ))}
-//       </ul>
-//     </div>
-//   );
-// }
-
-// export default App;
-
-
-
-
-
 import { useState } from "react";
 import { api } from "./lib/api";
+import CompaniesPage from "./pages/CompaniesPage";
+import ProjectsPage from "./pages/ProjectsPage";
+import DocumentsPage from "./pages/DocumentsPage";
+import DocumentVersionsPage from "./pages/DocumentVersionsPage";
+import AuditLogsPage from "./pages/AuditLogsPage";
+
+type Page = "companies" | "projects" | "documents" | "versions" | "auditLogs";
 
 function App() {
   const [username, setUsername] = useState("doccontrol");
   const [password, setPassword] = useState("");
-  const [token, setToken] = useState<string | null>(null);
-  const [companies, setCompanies] = useState<any[]>([]);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [error, setError] = useState("");
+  const [page, setPage] = useState<Page>("companies");
+  const [selectedCompanyId, setSelectedCompanyId] = useState<number | null>(
+    null
+  );
+  const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
+    null
+  );
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const login = async () => {
     setError("");
     try {
       const res = await api.post("/token/", { username, password });
       const access = res.data.access;
-      setToken(access);
-
-      // 🔑 attach token
       api.defaults.headers.common["Authorization"] = `Bearer ${access}`;
-
-      // 🔥 real API call
-      const companiesRes = await api.get("/companies/");
-      setCompanies(companiesRes.data);
-    } catch (err) {
-      console.error(err);
-      setError("Login or API call failed");
+      setIsAuthenticated(true);
+    } catch {
+      setError("Login failed");
     }
   };
 
+  /* =======================
+     LOGIN SCREEN
+     ======================= */
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-100">
+        <div className="w-full max-w-sm bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
+          <h1 className="text-xl font-semibold text-slate-800 mb-4 text-center">
+            DocControl
+          </h1>
+
+          <div className="space-y-4">
+            <input
+              className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm
+                         focus:outline-none focus:ring-2 focus:ring-slate-400"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Username"
+            />
+
+            <input
+              type="password"
+              className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm
+                         focus:outline-none focus:ring-2 focus:ring-slate-400"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password"
+            />
+
+            <button
+              onClick={login}
+              className="w-full bg-slate-800 text-white text-sm font-medium
+                         py-2 rounded-md hover:bg-slate-700 transition"
+            >
+              Login
+            </button>
+
+            {error && (
+              <p className="text-sm text-red-600 text-center">{error}</p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* =======================
+     APP SHELL
+     ======================= */
   return (
-    <div style={{ padding: 40 }}>
-      <h1>DocControl</h1>
+    <div className="min-h-screen bg-slate-100">
+      {/* Header */}
+      <header className="bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <h1 className="text-lg font-semibold text-slate-800">DocControl</h1>
 
-      <input
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-      /><br /><br />
+          {/* Navigation */}
+          {/* Navigation */}
+          <nav className="relative">
+            {/* Desktop nav */}
+            <div className="hidden md:flex gap-1">
+              {[
+                ["companies", "Companies"],
+                ["projects", "Projects"],
+                ["documents", "Documents"],
+                ["versions", "Versions"],
+                ["auditLogs", "Audit Logs"],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => setPage(key as Page)}
+                  className={`text-sm px-3 py-1.5 rounded-md transition
+          ${
+            page === key
+              ? "bg-slate-800 text-white"
+              : "text-slate-700 hover:bg-slate-200"
+          }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-      <input
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      /><br /><br />
+            {/* Mobile menu button */}
+            <button
+              className="md:hidden text-slate-700 border border-slate-300 rounded-md px-3 py-1.5"
+              onClick={() => setMobileNavOpen((v) => !v)}
+            >
+              ☰
+            </button>
 
-      <button onClick={login}>Login</button>
+            {/* Mobile dropdown */}
+            {mobileNavOpen && (
+              <div className="absolute right-0 mt-2 w-40 bg-white border border-slate-200 rounded-md shadow-md md:hidden">
+                {[
+                  ["companies", "Companies"],
+                  ["projects", "Projects"],
+                  ["documents", "Documents"],
+                  ["versions", "Versions"],
+                  ["auditLogs", "Audit Logs"],
+                ].map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => {
+                      setPage(key as Page);
+                      setMobileNavOpen(false);
+                    }}
+                    className={`block w-full text-left px-4 py-2 text-sm
+            ${
+              page === key
+                ? "bg-slate-800 text-white"
+                : "text-slate-700 hover:bg-slate-100"
+            }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </nav>
+        </div>
+      </header>
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {/* Content */}
+      <main className="py-6">
+        {page === "companies" && (
+          <CompaniesPage
+            onSelectCompany={(id) => {
+              setSelectedCompanyId(id);
+              setPage("projects");
+            }}
+          />
+        )}
 
-      {companies.length > 0 && (
-        <>
-          <h2>Companies</h2>
-          <ul>
-            {companies.map((c) => (
-              <li key={c.id}>{c.name}</li>
-            ))}
-          </ul>
-        </>
-      )}
+        {page === "projects" && (
+          <ProjectsPage
+            companyId={selectedCompanyId ?? undefined}
+            onSelectProject={(projectId) => {
+              setSelectedProjectId(projectId);
+              setPage("documents");
+            }}
+          />
+        )}
+
+        {page === "documents" && (
+          <DocumentsPage projectId={selectedProjectId ?? undefined} />
+        )}
+
+        {page === "versions" && <DocumentVersionsPage />}
+        {page === "auditLogs" && <AuditLogsPage />}
+      </main>
     </div>
   );
 }
